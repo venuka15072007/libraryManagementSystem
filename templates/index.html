@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}College Library - Main Dashboard{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <span class="eyebrow">Your campus knowledge hub</span>
+        <h1>Explore. Learn. Grow.</h1>
+        <p>Search thousands of academic resources, check availability, and manage your reading journey.</p>
+        <form class="search-form" action="{{ url_for('search') }}" method="get">
+            <label class="sr-only" for="dashboard-search">Search books</label>
+            <input id="dashboard-search" name="q" type="search" placeholder="Search by title, author, or category..." required>
+            <button class="btn btn-primary" type="submit">Search Books</button>
+        </form>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <div class="book-stack"><span></span><span></span><span></span></div>
+    </div>
+</section>
+
+<section class="section stats-section">
+    <div class="section-heading">
+        <div><span class="eyebrow">Library at a glance</span><h2>Live Statistics</h2></div>
+    </div>
+    <div class="stats-grid">
+        <article class="stat-card"><span class="stat-icon">ST</span><div><strong>{{ stats.students }}</strong><p>Registered Students</p></div></article>
+        <article class="stat-card"><span class="stat-icon">SF</span><div><strong>{{ stats.staff }}</strong><p>Library Staff</p></div></article>
+        <article class="stat-card"><span class="stat-icon">BK</span><div><strong>{{ stats.books }}</strong><p>Total Books</p></div></article>
+        <article class="stat-card"><span class="stat-icon">AV</span><div><strong>{{ stats.available }}</strong><p>Available Titles</p></div></article>
+        <article class="stat-card"><span class="stat-icon">IS</span><div><strong>{{ stats.issued }}</strong><p>Issued Copies</p></div></article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading">
+        <div><span class="eyebrow">Fresh arrivals</span><h2>Recently Added Books</h2></div>
+        <a href="{{ url_for('search') }}" class="text-link">Browse all →</a>
+    </div>
+    {% if recently_added %}
+        <div class="book-grid">
+            {% for book in recently_added %}
+                <article class="book-card">
+                    <div class="book-cover">
+                        {% if book.cover_url %}
+                            <img src="{{ book.cover_url }}" alt="Cover of {{ book.book_name }}" onerror="this.src='{{ url_for('static', filename='images/book-placeholder.svg') }}'">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='images/book-placeholder.svg') }}" alt="Book cover placeholder">
+                        {% endif %}
+                    </div>
+                    <div class="book-card-body">
+                        <span class="category">{{ book.category }}</span>
+                        <h3>{{ book.book_name }}</h3>
+                        <p>by {{ book.author }}</p>
+                        <span class="status {{ 'available' if book.available_quantity > 0 else 'unavailable' }}">
+                            {{ 'Available' if book.available_quantity > 0 else 'Unavailable' }}
+                        </span>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">No books have been added yet.</div>
+    {% endif %}
+</section>
+
+<section class="cta-panel">
+    <div><span class="eyebrow">Student access</span><h2>Ready to start reading?</h2><p>Sign in with your Student ID to view your issues and borrowing history.</p></div>
+    <a href="{{ url_for('student_login') }}" class="btn btn-light">Student Login</a>
+</section>
+{% endblock %}

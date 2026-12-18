@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ role|capitalize }} Login - College Library{% endblock %}
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card">
+        <div class="auth-heading">
+            <span class="eyebrow">{{ role }} portal</span>
+            <h1>{{ role|capitalize }} Login</h1>
+            <p>Enter your individual credentials to continue.</p>
+        </div>
+        <form method="post" class="form-stack" data-login-form>
+            <label for="{{ role }}-id">{{ role|capitalize }} ID</label>
+            <input id="{{ role }}-id" name="{{ role }}_id" type="text" autocomplete="username" required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="btn btn-primary full-width" type="submit">Login</button>
+        </form>
+        <div class="auth-links">
+            <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+            <a href="{{ url_for('index') }}">← Back to Home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

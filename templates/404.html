@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found - College Library{% endblock %}
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card centered">
+        <span class="eyebrow">Error</span>
+        <h1>{{ message or 'Page Not Found' }}</h1>
+        <p>The page you requested could not be found.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Home</a>
+    </div>
+</section>
+{% endblock %}

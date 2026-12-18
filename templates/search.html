@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Search Books - College Library{% endblock %}
+{% block content %}
+<section class="section page-header">
+    <span class="eyebrow">Catalog search</span>
+    <h1>Find Your Next Book</h1>
+    <form class="search-form wide" action="{{ url_for('search') }}" method="get">
+        <input name="q" type="search" value="{{ query }}" placeholder="Title, author, or category..." required>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+</section>
+<section class="section">
+    {% if query %}
+        <div class="section-heading"><div><span class="eyebrow">Search results</span><h2>{{ books|length }} match{{ '' if books|length == 1 else 'es' }} for "{{ query }}"</h2></div></div>
+        {% if books %}
+            <div class="book-grid">
+                {% for book in books %}
+                    <article class="book-card">
+                        <div class="book-cover"><img src="{{ book.cover_url or url_for('static', filename='images/book-placeholder.svg') }}" alt="Cover of {{ book.book_name }}" onerror="this.src='{{ url_for('static', filename='images/book-placeholder.svg') }}'"></div>
+                        <div class="book-card-body"><span class="category">{{ book.category }}</span><h3>{{ book.book_name }}</h3><p>by {{ book.author }}</p><p>{{ book.available_quantity }} of {{ book.quantity }} available</p><span class="status {{ 'available' if book.available_quantity > 0 else 'unavailable' }}">{{ 'Available' if book.available_quantity > 0 else 'Unavailable' }}</span></div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">No books matched your search. Try another title, author, or category.</div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">Enter a title, author, or category to search the catalog.</div>
+    {% endif %}
+</section>
+{% endblock %}

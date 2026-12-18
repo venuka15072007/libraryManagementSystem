@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard - College Library{% endblock %}
+{% block content %}
+<section class="dashboard-hero">
+    <div><span class="eyebrow">Student dashboard</span><h1>Hello, {{ student.student_name }}</h1><p>Manage your books and borrowing activity.</p></div>
+    <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+</section>
+
+<section class="section">
+    <div class="dashboard-grid">
+        <article class="profile-card">
+            <span class="profile-avatar">{{ student.student_name[0]|upper }}</span>
+            <div><span class="eyebrow">My profile</span><h2>{{ student.student_name }}</h2><p><strong>Student ID:</strong> {{ student.student_id }}</p><p><strong>Department:</strong> {{ student.department }}</p><p><strong>Email:</strong> {{ student.email }}</p></div>
+        </article>
+        <article class="quick-card">
+            <span class="eyebrow">Search catalog</span>
+            <h2>Find a book</h2>
+            <form action="{{ url_for('search') }}" method="get" class="form-stack">
+                <label class="sr-only" for="student-search">Search books</label>
+                <input id="student-search" name="q" type="search" placeholder="Title, author, or category" required>
+                <button class="btn btn-primary" type="submit">Search Books</button>
+            </form>
+        </article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Current loans</span><h2>Issued Books</h2></div><span class="count-badge">{{ active_issues|length }} active</span></div>
+    {% if active_issues %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Book</th><th>Author</th><th>Issue Date</th><th>Due Date</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for issue in active_issues %}
+                        <tr><td>{{ issue.book.book_name if issue.book else issue.book_id }}</td><td>{{ issue.book.author if issue.book else '-' }}</td><td>{{ issue.issue_date.strftime('%d %b %Y') }}</td><td>{{ issue.due_date.strftime('%d %b %Y') if issue.due_date else '-' }}</td><td><span class="status available">Issued</span></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">You have no active issued books.</div>
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Past activity</span><h2>Borrowing History</h2></div></div>
+    {% if history %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Book</th><th>Issue Date</th><th>Return Date</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for issue in history %}
+                        <tr><td>{{ issue.book.book_name if issue.book else issue.book_id }}</td><td>{{ issue.issue_date.strftime('%d %b %Y') }}</td><td>{{ issue.return_date.strftime('%d %b %Y') if issue.return_date else '-' }}</td><td><span class="status available">Returned</span></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">No completed borrowing history yet.</div>
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Fresh arrivals</span><h2>Recently Added Books</h2></div></div>
+    <div class="book-grid compact">
+        {% for book in recently_added %}
+            <article class="book-card">
+                <div class="book-cover"><img src="{{ book.cover_url or url_for('static', filename='images/book-placeholder.svg') }}" alt="Cover of {{ book.book_name }}" onerror="this.src='{{ url_for('static', filename='images/book-placeholder.svg') }}'"></div>
+                <div class="book-card-body"><span class="category">{{ book.category }}</span><h3>{{ book.book_name }}</h3><p>by {{ book.author }}</p><span class="status {{ 'available' if book.available_quantity > 0 else 'unavailable' }}">{{ 'Available' if book.available_quantity > 0 else 'Unavailable' }}</span></div>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

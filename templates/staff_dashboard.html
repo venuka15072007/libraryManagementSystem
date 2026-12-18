@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard - College Library{% endblock %}
+{% block content %}
+<section class="dashboard-hero staff">
+    <div><span class="eyebrow">Staff administration</span><h1>Welcome, {{ staff.staff_name }}</h1><p>Manage the catalog, student accounts, and circulation.</p></div>
+    <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+</section>
+
+<section class="section">
+    <div class="staff-stats">
+        <article><strong>{{ books|length }}</strong><span>Total Books</span></article>
+        <article><strong>{{ students|length }}</strong><span>Students</span></article>
+        <article><strong>{{ issues|selectattr('status', 'equalto', 'issued')|list|length }}</strong><span>Issued Copies</span></article>
+        <article><strong>{{ overdue|length }}</strong><span>Overdue</span></article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Catalog</span><h2>Manage Books</h2></div></div>
+    <form action="{{ url_for('search') }}" method="get" class="search-form wide">
+        <label class="sr-only" for="staff-catalog-search">Search books</label>
+        <input id="staff-catalog-search" name="q" type="search" placeholder="Search title, author, or category..." required>
+        <button class="btn btn-primary" type="submit">Search Catalog</button>
+    </form>
+    <details class="admin-panel">
+        <summary>Add a New Book</summary>
+        <form action="{{ url_for('add_book') }}" method="post" class="form-grid">
+            <label>Book ID<input name="book_id" required></label>
+            <label>Book Name<input name="book_name" required></label>
+            <label>Author<input name="author" required></label>
+            <label>Category<input name="category" required></label>
+            <label>Quantity<input name="quantity" type="number" min="0" required></label>
+            <label>Cover Image URL<input name="cover_url" type="url" placeholder="https://..."></label>
+            <button class="btn btn-primary" type="submit">Add Book</button>
+        </form>
+    </details>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th>Available</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for book in books %}
+                    <tr>
+                        <td>{{ book.book_id }}</td><td>{{ book.book_name }}</td><td>{{ book.author }}</td><td>{{ book.category }}</td><td>{{ book.available_quantity }} / {{ book.quantity }}</td>
+                        <td>
+                            <details class="row-action">
+                                <summary>Edit</summary>
+                                <form action="{{ url_for('update_book', book_id=book.book_id) }}" method="post" class="form-grid compact-form">
+                                    <label>Name<input name="book_name" value="{{ book.book_name }}" required></label>
+                                    <label>Author<input name="author" value="{{ book.author }}" required></label>
+                                    <label>Category<input name="category" value="{{ book.category }}" required></label>
+                                    <label>Quantity<input name="quantity" type="number" min="0" value="{{ book.quantity }}" required></label>
+                                    <label>Cover URL<input name="cover_url" type="url" value="{{ book.cover_url }}"></label>
+                                    <button class="btn btn-primary" type="submit">Update</button>
+                                </form>
+                            </details>
+                            <form action="{{ url_for('delete_book', book_id=book.book_id) }}" method="post" class="inline-form" data-confirm="Delete this book?">
+                                <button class="btn btn-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Circulation</span><h2>Issue &amp; Return Books</h2></div></div>
+    <div class="dashboard-grid">
+        <article class="quick-card">
+            <h3>Issue a Book</h3>
+            <form action="{{ url_for('issue_book') }}" method="post" class="form-stack">
+                <label for="issue-student">Student</label>
+                <select id="issue-student" name="student_id" required><option value="">Select student</option>{% for student in students %}<option value="{{ student.student_id }}">{{ student.student_name }} ({{ student.student_id }})</option>{% endfor %}</select>
+                <label for="issue-book">Book</label>
+                <select id="issue-book" name="book_id" required><option value="">Select book</option>{% for book in books %}{% if book.available_quantity > 0 %}<option value="{{ book.book_id }}">{{ book.book_name }} ({{ book.available_quantity }} available)</option>{% endif %}{% endfor %}</select>
+                <label for="issue-days">Issue Duration (days)</label>
+                <input id="issue-days" name="days" type="number" min="1" value="14" required>
+                <button class="btn btn-primary" type="submit">Issue Book</button>
+            </form>
+        </article>
+        <article class="quick-card">
+            <h3>Overdue Books</h3>
+            {% if overdue %}
+                <ul class="simple-list">
+                    {% for issue in overdue %}
+                        <li><strong>{{ issue.book.book_name if issue.book else issue.book_id }}</strong><span>{{ issue.student.student_name if issue.student else issue.student_id }} · Due {{ issue.due_date.strftime('%d %b %Y') }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state small">No overdue books.</div>
+            {% endif %}
+        </article>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Issue ID</th><th>Student</th><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for issue in issues %}
+                    <tr>
+                        <td>{{ issue.issue_id }}</td><td>{{ issue.student.student_name if issue.student else issue.student_id }}</td><td>{{ issue.book.book_name if issue.book else issue.book_id }}</td><td>{{ issue.issue_date.strftime('%d %b %Y') }}</td><td>{{ issue.due_date.strftime('%d %b %Y') if issue.due_date else '-' }}</td><td><span class="status {{ 'unavailable' if issue.status == 'issued' else 'available' }}">{{ issue.status|capitalize }}</span></td>
+                        <td>{% if issue.status == 'issued' %}<form action="{{ url_for('return_book', issue_id=issue.issue_id) }}" method="post" class="inline-form"><button class="btn btn-secondary" type="submit">Accept Return</button></form>{% else %}-{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading"><div><span class="eyebrow">Accounts</span><h2>Manage Students</h2></div></div>
+    <details class="admin-panel">
+        <summary>Add a Student Account</summary>
+        <form action="{{ url_for('add_student') }}" method="post" class="form-grid">
+            <label>Student ID<input name="student_id" required></label>
+            <label>Student Name<input name="student_name" required></label>
+            <label>Department<input name="department" required></label>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Password<input name="password" type="password" minlength="6" required></label>
+            <button class="btn btn-primary" type="submit">Create Account</button>
+        </form>
+    </details>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Email</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for student in students %}
+                    <tr>
+                        <td>{{ student.student_id }}</td><td>{{ student.student_name }}</td><td>{{ student.department }}</td><td>{{ student.email }}</td>
+                        <td>
+                            <details class="row-action">
+                                <summary>Edit</summary>
+                                <form action="{{ url_for('update_student', student_id=student.student_id) }}" method="post" class="form-grid compact-form">
+                                    <label>Name<input name="student_name" value="{{ student.student_name }}" required></label>
+                                    <label>Department<input name="department" value="{{ student.department }}" required></label>
+                                    <label>Email<input name="email" type="email" value="{{ student.email }}" required></label>
+                                    <label>New Password<input name="password" type="password" minlength="6" placeholder="Leave blank to keep"></label>
+                                    <button class="btn btn-primary" type="submit">Update</button>
+                                </form>
+                            </details>
+                            <form action="{{ url_for('delete_student', student_id=student.student_id) }}" method="post" class="inline-form" data-confirm="Delete this student account?"><button class="btn btn-danger" type="submit">Delete</button></form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
